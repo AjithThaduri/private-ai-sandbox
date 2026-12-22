@@ -1,0 +1,18 @@
+# runtime state, secrets and artefacts - never committed
+.venv/
+var.noindex/
+.verify.noindex/
+run/
+models/*.gguf
+models/.staging/
+models/candidates/
+models/MANIFEST.json
+evidence/*.pcap
+__pycache__/
+.pytest_cache/
+.DS_Store
+.uitest.noindex/
+models/ENGINE.lock.json
+*.pem
+*.key
+users.json

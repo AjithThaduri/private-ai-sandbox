@@ -1,0 +1,5 @@
+{
+  "_comment": "Findings reviewed and accepted, each with a written justification (read by scripts/scan_gate.py). Bandit entries match test id + file + the exact source line (so edits to that line re-open the finding); detect-secrets entries match file + the tool's hash of the flagged string. Prefer an inline '# nosec Bxxx - reason' or '# pragma: allowlist secret' next to the code and delete the entry here.",
+  "bandit": [],
+  "detect-secrets": []
+}

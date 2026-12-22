@@ -1,0 +1,6 @@
+# Security / supply-chain tooling (pinned). Installed into .venv only by `make setup-dev`.
+# Not needed at runtime; the runtime dependency list is requirements.txt.
+bandit==1.9.4
+pip-audit==2.10.1
+cyclonedx-bom==9.0.2
+detect-secrets==1.5.0

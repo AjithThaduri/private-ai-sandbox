@@ -1,0 +1,82 @@
+;; Private AI Sandbox - macOS Seatbelt (kernel sandbox) profile.
+;;
+;; Applied by scripts/sandbox-run.sh via sandbox-exec, before any application code
+;; runs, and inherited by every child process (the FastAPI app and
+;; llama-server). The whole protected runtime is confined, not only the model.
+;;
+;; Parameters (absolute, symlink-free paths):
+;;   PROJECT_DIR   repository root (code, model)            read-only
+;;   SEED_DIR      plaintext seed documents                 no reads
+;;   STATE_DIR     runtime state: documents, audit, logs    read/write
+;;   RUN_DIR       Unix socket and ephemeral key file       read/write
+;;   HOME_DIR      the user's home folder                   no data reads
+;;   KEYCHAIN_DIR  ~/Library/Keychains                      read (items stay ACL-protected)
+;;   PYTHON_PREFIX Python installation                      may execute
+;;   LLAMA_PREFIX  llama.cpp installation                   may execute
+;;
+;; Every restriction below has a probe in app/security/attestation.py (checked at startup
+;; and live) and/or a check in scripts/verify_security.py.
+
+(version 1)
+(allow default)
+
+;; ------------------------------------------------------------------ network
+;; The runtime only ACCEPTS loopback connections (the UI) and talks to the
+;; model over a Unix socket. It never needs to CONNECT anywhere over IP, so no
+;; outbound IP is allowed at all - not even to loopback, which would otherwise
+;; let it reach a local proxy or port-forwarder that relays to the internet.
+;; Rules deliberately NOT used (each was tested and found to open egress):
+;;   (allow network* (local ip "localhost:*"))  -> permits outbound to ANY host
+;;   (allow network* (remote unix-socket))      -> permits DNS via mDNSResponder
+;; Seatbelt does not restrict which local address is bound; the app binds
+;; 127.0.0.1 explicitly and the verifier checks the listening sockets.
+(deny network*)
+(allow network-inbound  (local ip "localhost:*"))
+(allow network-bind     (local ip "localhost:*"))
+(allow network-bind     (local unix-socket (subpath (param "RUN_DIR"))))
+(allow network-inbound  (local unix-socket (subpath (param "RUN_DIR"))))
+(allow network-outbound (remote unix-socket (subpath (param "RUN_DIR"))))
+
+;; ------------------------------------------------- IPC egress to other processes
+;; Data could otherwise leave through a process OUTSIDE the sandbox, e.g.
+;; `open <url>` (LaunchServices -> browser), Apple Events, or a system daemon
+;; that makes network requests on the caller's behalf.
+(deny process-exec)
+(allow process-exec (subpath (param "PYTHON_PREFIX")) (subpath (param "LLAMA_PREFIX")))
+(deny lsopen)
+(deny appleevent-send)
+(deny mach-lookup)
+(allow mach-lookup
+  (global-name "com.apple.SecurityServer")                 ; Keychain
+  (global-name "com.apple.securityd.xpc")                  ; Keychain
+  (global-name "com.apple.trustd")                         ; Keychain / certificate trust (local)
+  (global-name "com.apple.trustd.agent")
+  (global-name "com.apple.MTLCompilerService")             ; Metal GPU shader compilation
+  (global-name "com.apple.system.opendirectoryd.libinfo")  ; user/group lookup
+  (global-name "com.apple.system.opendirectoryd.membership")
+  (global-name "com.apple.system.notification_center")
+  (global-name "com.apple.cfprefsd.daemon")                ; preferences (read)
+  (global-name "com.apple.cfprefsd.agent")
+  (global-name "com.apple.CoreServices.coreservicesd")
+  (global-name "com.apple.logd")                           ; local unified logging
+  (global-name "com.apple.diagnosticd")
+  (global-name "com.apple.system.logger"))
+
+;; --------------------------------------------------------------- filesystem
+;; Limit blast radius: no reading of the user's other files (SSH keys, other
+;; projects, shell history) or of the plaintext seed, and no writing outside
+;; the runtime directories (no persistence, no tampering with code or model).
+;; File metadata (stat) stays readable so that path resolution works.
+(deny file-read-data (subpath (param "HOME_DIR")))
+(allow file-read-data (subpath (param "PROJECT_DIR")))
+(allow file-read-data (subpath (param "KEYCHAIN_DIR")))
+(deny file-read-data (subpath (param "SEED_DIR")))
+
+(deny file-write*)
+(allow file-write*
+  (subpath (param "STATE_DIR"))
+  (subpath (param "RUN_DIR"))
+  (subpath "/private/var/folders")   ; per-user temp/cache (Metal shader cache)
+  (literal "/dev/null")
+  (literal "/dev/tty")
+  (subpath "/dev/fd"))

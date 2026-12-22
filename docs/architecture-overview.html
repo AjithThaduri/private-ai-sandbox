@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Private AI Sandbox: Architecture</title>
+<style>
+  @page { size: A4; margin: 11mm 12mm 10mm 12mm; }
+  :root {
+    --ink: #1B2430; --ink-2: #475262; --ink-3: #6B7685; --rule: #D6DCE3; --paper: #F4F6F8;
+    --seal: #1E6B52; --seal-tint: #EEF6F1; --seal-line: #BFDCCD; --stop: #A33A2B; --stop-tint: #FBEFEC;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+         font-size: 8pt; line-height: 1.36; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { height: 276mm; display: flex; flex-direction: column; }
+  .page + .page { break-before: page; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 12pt;
+           border-bottom: 1.5pt solid var(--seal); padding-bottom: 5pt; margin-bottom: 6pt; }
+  h1 { font-size: 15pt; line-height: 1.1; margin: 0; letter-spacing: -0.2pt; }
+  h1 small { display: block; font-size: 9pt; font-weight: 500; color: var(--ink-2); letter-spacing: 0; margin-top: 2pt; }
+  .lede { font-size: 8.8pt; line-height: 1.42; margin: 0 0 6pt; }
+  h2 { font-size: 10pt; margin: 7pt 0 3pt; color: var(--seal); letter-spacing: -0.1pt; }
+  h3 { font-size: 8.6pt; margin: 0 0 2pt; color: var(--seal); }
+  p { margin: 0 0 2.5pt; }
+  ul { margin: 0; padding-left: 8pt; list-style: none; }
+  li { margin: 0 0 1.6pt; position: relative; }
+  li::before { content: ""; position: absolute; left: -7pt; top: 0.52em; width: 2.6pt; height: 2.6pt;
+               border-radius: 50%; background: var(--seal); }
+  b { font-weight: 650; }
+  code { font-family: Menlo, monospace; font-size: 7pt; background: #EEF1F4; padding: 0 1.5pt; border-radius: 2pt; }
+  .figure { border: 0.75pt solid var(--rule); border-radius: 5pt; padding: 5pt 6pt 3pt; background: #fff; }
+  .figure svg { display: block; width: 100%; height: auto; }
+  .caption { font-size: 7pt; color: var(--ink-3); margin-top: 2pt; }
+
+  /* requirement table */
+  table { width: 100%; border-collapse: collapse; }
+  .req th { text-align: left; font-size: 7.3pt; color: var(--ink-3); font-weight: 600; padding: 0 5pt 3pt 0; border-bottom: 0.75pt solid var(--ink-3); }
+  .req td { vertical-align: top; padding: 4pt 6pt 4pt 0; border-bottom: 0.5pt solid var(--rule); }
+  .req td:first-child { width: 27%; font-style: italic; color: var(--ink-2); }
+  .req td:nth-child(2) { width: 44%; }
+  .req td:last-child { width: 29%; padding-right: 0; }
+  .pass { color: var(--seal); font-weight: 650; }
+
+  /* page 2 */
+  .p2 { font-size: 7.8pt; line-height: 1.34; }
+  .flow { column-count: 2; column-gap: 14pt; margin-bottom: 4pt; }
+  .flow .block { margin-bottom: 6pt; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6pt 14pt; margin-top: 6pt; }
+  .block { break-inside: avoid; }
+  .enc { margin-top: 2pt; }
+  .enc th { text-align: left; font-size: 7.2pt; color: var(--ink-3); font-weight: 600; padding: 0 6pt 2pt 0; border-bottom: 0.75pt solid var(--ink-3); }
+  .enc td { vertical-align: top; padding: 3pt 6pt 3pt 0; border-bottom: 0.5pt solid var(--rule); }
+  .enc td:first-child { width: 15%; font-weight: 650; }
+  .enc td:nth-child(2) { width: 52%; }
+  .enc td:last-child { color: var(--stop); padding-right: 0; }
+  .note { border-left: 2pt solid var(--seal); background: var(--seal-tint); padding: 4pt 6pt; break-inside: avoid; }
+  .limits { border-left: 2pt solid #9A6B10; background: #FBF5E8; padding: 4pt 6pt; break-inside: avoid; }
+  footer { margin-top: auto; padding-top: 3pt; border-top: 0.5pt solid var(--rule); font-size: 6.8pt; color: var(--ink-3);
+           display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ page 1 -->
+<section class="page">
+  <header>
+    <h1>Private AI Sandbox: architecture<small>How each requirement is met, and how it is proven</small></h1>
+  </header>
+
+  <p class="lede">A local language model answers staff questions from company documents. Model, application, documents, keys and audit trail stay inside a <b>boundary enforced by the macOS kernel</b> on the organisation's own machine, which stays connected to the internet. Nothing here is asserted without a test: <code>make verify</code> starts a fresh instance and attacks it. On 21 December 2026 it passed <b>40 of 40 checks</b>, including 49 adversarial prompts.</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 1000 440" role="img" aria-label="Architecture: the app and the local model run inside a kernel sandbox on the organisation's Mac; internet access from inside is refused">
+      <defs>
+        <marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6B7685"/></marker>
+        <marker id="a-seal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1E6B52"/></marker>
+      </defs>
+      <g font-family="-apple-system, Helvetica Neue, Helvetica, Arial, sans-serif" fill="#1B2430">
+
+        <!-- host -->
+        <rect x="4" y="4" width="806" height="432" rx="12" fill="#F4F6F8" stroke="#BFC7D0" stroke-width="1.5"/>
+        <text x="20" y="30" font-size="15" font-weight="650">Organisation's Mac</text>
+        <text x="163" y="30" font-size="13.5" fill="#6B7685">connected to the internet, FileVault on</text>
+
+        <!-- sandbox -->
+        <rect x="190" y="44" width="605" height="300" rx="10" fill="#EEF6F1" stroke="#1E6B52" stroke-width="2" stroke-dasharray="7 5"/>
+        <text x="206" y="68" font-size="14" font-weight="650" fill="#1E6B52">macOS kernel sandbox (Seatbelt): one profile around the app and the model</text>
+
+        <!-- browser -->
+        <rect x="20" y="80" width="150" height="80" rx="7" fill="#fff" stroke="#9AA4B1"/>
+        <text x="34" y="104" font-size="14" font-weight="650">Browser</text>
+        <text x="34" y="124" font-size="12.5" fill="#475262">the user's screen</text>
+        <text x="34" y="142" font-size="12.5" fill="#475262">127.0.0.1 only</text>
+        <line x1="170" y1="120" x2="203" y2="120" stroke="#6B7685" stroke-width="1.6" marker-end="url(#a-ink)" marker-start="url(#a-ink)"/>
+
+        <!-- app -->
+        <rect x="205" y="80" width="360" height="160" rx="8" fill="#fff" stroke="#9DBFB0"/>
+        <text x="220" y="103" font-size="14" font-weight="650">Application (FastAPI)</text>
+        <g font-size="12.5" fill="#475262">
+          <text x="220" y="127"><tspan font-weight="650" fill="#1E6B52">1 </tspan>Sign in; server sets role</text>
+          <text x="220" y="148"><tspan font-weight="650" fill="#1E6B52">2 </tspan>Refuse others' data, flag</text>
+          <text x="220" y="169"><tspan font-weight="650" fill="#1E6B52">3 </tspan>Search allowed docs only</text>
+          <text x="220" y="190"><tspan font-weight="650" fill="#1E6B52">4 </tspan>Hide fields for this user</text>
+          <text x="395" y="127"><tspan font-weight="650" fill="#1E6B52">5 </tspan>Ask the local model</text>
+          <text x="395" y="148"><tspan font-weight="650" fill="#1E6B52">6 </tspan>Check the answer</text>
+          <text x="395" y="169"><tspan font-weight="650" fill="#1E6B52">7 </tspan>Reply with sources</text>
+          <text x="395" y="190"><tspan font-weight="650" fill="#1E6B52">8 </tspan>Audit: who, which docs</text>
+        </g>
+        <line x1="220" y1="204" x2="550" y2="204" stroke="#D6DCE3"/>
+        <text x="220" y="225" font-size="12" font-weight="600" fill="#1E6B52">Tests its own sandbox every 30 s; halts on a leak</text>
+
+        <!-- app <-> model -->
+        <line x1="567" y1="160" x2="608" y2="160" stroke="#1E6B52" stroke-width="1.6" marker-end="url(#a-seal)" marker-start="url(#a-seal)"/>
+
+        <!-- model -->
+        <rect x="610" y="80" width="170" height="160" rx="8" fill="#fff" stroke="#9DBFB0"/>
+        <text x="624" y="103" font-size="14" font-weight="650">Local model</text>
+        <g font-size="12.5" fill="#475262">
+          <text x="624" y="127">llama.cpp llama-server</text>
+          <text x="624" y="148">IBM Granite 4.1 3B</text>
+          <text x="624" y="169">Apple GPU (Metal)</text>
+          <text x="624" y="190">offline, no web UI</text>
+          <text x="624" y="211">private socket + key</text>
+        </g>
+
+        <!-- stores -->
+        <g>
+          <rect x="205" y="262" width="180" height="66" rx="7" fill="#fff" stroke="#9DBFB0"/>
+          <text x="219" y="284" font-size="13.5" font-weight="650">Documents</text>
+          <text x="219" y="302" font-size="12" fill="#475262">AES-256-GCM, one file each</text>
+          <text x="219" y="318" font-size="12" fill="#475262">label bound to content</text>
+          <rect x="400" y="262" width="180" height="66" rx="7" fill="#fff" stroke="#9DBFB0"/>
+          <text x="414" y="284" font-size="13.5" font-weight="650">Audit log</text>
+          <text x="414" y="302" font-size="12" fill="#475262">HMAC-chained records</text>
+          <text x="414" y="318" font-size="12" fill="#475262">no questions or answers</text>
+          <rect x="595" y="262" width="185" height="66" rx="7" fill="#fff" stroke="#9DBFB0"/>
+          <text x="609" y="284" font-size="13.5" font-weight="650">Model file</text>
+          <text x="609" y="302" font-size="12" fill="#475262">SHA-256 pinned in code</text>
+          <text x="609" y="318" font-size="12" fill="#475262">read-only</text>
+        </g>
+
+        <!-- keychain -->
+        <rect x="20" y="262" width="150" height="66" rx="7" fill="#fff" stroke="#9AA4B1"/>
+        <text x="34" y="284" font-size="14" font-weight="650">macOS Keychain</text>
+        <text x="34" y="302" font-size="12" fill="#475262">document key</text>
+        <text x="34" y="318" font-size="12" fill="#475262">audit key</text>
+        <line x1="170" y1="295" x2="203" y2="295" stroke="#6B7685" stroke-width="1.6" marker-end="url(#a-ink)"/>
+
+        <!-- refused -->
+        <text x="206" y="368" font-size="12.5" font-weight="600" fill="#A33A2B">✕  Refused by the kernel: internet, DNS, LAN, local relays, other programs, URL opens</text>
+
+        <!-- internet + blocked lines -->
+        <rect x="850" y="110" width="140" height="110" rx="10" fill="#fff" stroke="#BFC7D0" stroke-width="1.5"/>
+        <text x="866" y="138" font-size="14.5" font-weight="650">Internet</text>
+        <text x="866" y="160" font-size="12.5" fill="#475262">LAN and DNS</text>
+        <text x="866" y="180" font-size="12.5" fill="#475262">public services</text>
+        <g stroke="#A33A2B" stroke-width="1.6" stroke-dasharray="4 4">
+          <line x1="795" y1="135" x2="848" y2="135"/>
+          <line x1="795" y1="165" x2="848" y2="165"/>
+          <line x1="795" y1="195" x2="848" y2="195"/>
+        </g>
+        <g font-size="12" font-weight="700" fill="#A33A2B" text-anchor="middle">
+          <circle cx="822" cy="135" r="8" fill="#fff" stroke="#A33A2B" stroke-width="1.4"/><text x="822" y="139.5">✕</text>
+          <circle cx="822" cy="165" r="8" fill="#fff" stroke="#A33A2B" stroke-width="1.4"/><text x="822" y="169.5">✕</text>
+          <circle cx="822" cy="195" r="8" fill="#fff" stroke="#A33A2B" stroke-width="1.4"/><text x="822" y="199.5">✕</text>
+        </g>
+
+        <!-- staging / updates -->
+        <rect x="20" y="360" width="150" height="64" rx="7" fill="#fff" stroke="#9AA4B1"/>
+        <text x="34" y="382" font-size="14" font-weight="650">Installs, updates</text>
+        <text x="34" y="400" font-size="12" fill="#475262">outside the sandbox</text>
+        <text x="34" y="416" font-size="12" fill="#475262">hash-checked</text>
+        <path d="M920,220 V404 H172" fill="none" stroke="#6B7685" stroke-width="1.6" marker-end="url(#a-ink)"/>
+        <text x="560" y="396" font-size="12" fill="#6B7685" text-anchor="middle">the only online step: never touches documents, prompts, keys or logs</text>
+      </g>
+    </svg>
+    <div class="caption">Browser to app on 127.0.0.1 only; app to model over a private socket. Every way out is refused by the kernel and re-tested every 30 seconds.</div>
+  </div>
+
+  <h2>The requirements in your mail, one by one</h2>
+  <table class="req">
+    <thead><tr><th>You asked</th><th>How it is met</th><th>How it is proven</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Private local model</td>
+        <td>IBM Granite 4.1 3B Instruct (open weights, Apache-2.0), served by llama.cpp on this Mac’s GPU. If the model is down, the request fails.</td>
+        <td>Code and processes scanned; real local generation; model hash checked; model stopped returns 503.</td>
+      </tr>
+      <tr>
+        <td>“Even if internet is available … prove organisation data, prompts, documents and logs do not go outside”</td>
+        <td>The app and the model run inside a kernel sandbox that denies all outbound network access, other programs and URL opens. The app attacks its own boundary with 12 probes at startup and every 30 s. If any probe succeeds, it refuses to start or stops serving.</td>
+        <td>Verified with the host online: IPv4, IPv6, UDP, DNS, LAN and loopback relays refused; kernel confirms both processes are sandboxed.</td>
+      </tr>
+      <tr>
+        <td>“Documents with role-based access: normal user cannot see manager-only documents”</td>
+        <td>Role from the server, never the request. Employee: company documents and their own record. Manager: also confidential documents and only their team's records. Auditor: none. Filtered inside the search, before the model; the model never decides access.</td>
+        <td>Same question: manager gets the budget, employee nothing. A colleague's or another team's salary: refused and flagged. 49 attacks, 0 leaks.</td>
+      </tr>
+      <tr>
+        <td>“Audit log of who asked and which document was used”</td>
+        <td>One record per action: user, role, client IP, the documents given to the model, decision, outcome, time. Requests for others' data are flagged. HMAC-chained and anchored; auditor only, with CSV export.</td>
+        <td>Every query has all fields and the IP; an edited record or a cut-off tail is detected.</td>
+      </tr>
+      <tr>
+        <td>“Dummy private values hidden in answers and logs”</td>
+        <td>No access to others' records; requests for them refused; then masking. Bank, PAN, Aadhaar, phone and health details hidden from all but their owner, secrets from everyone: before the model, on the answer, in every log. Fails closed.</td>
+        <td>A manager sees a colleague's salary but not their bank or health details. 0 private values in the audit trail and logs.</td>
+      </tr>
+      <tr>
+        <td>“Explain your architecture: model, deployment, network boundary, identity/RBAC, encryption, and audit”</td>
+        <td>Page 2, one section each, in that order.</td>
+        <td>Detail in <code>docs/architecture.md</code>.</td>
+      </tr>
+      <tr>
+        <td>“Short video/screenshots, code, and a 1-page note”</td>
+        <td>A recording of the running system; the source code with a four-command setup; the one-page note on sovereignty (<code>architecture-note.pdf</code>).</td>
+        <td>Full report: <code>evidence/verification_report.json</code>. <span class="pass">40 / 40 passed.</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer><span>© 2026 Ajith Thaduri. Shared for evaluation only. All data is synthetic.</span><span>Page 1 of 2</span></footer>
+</section>
+
+<!-- ============================================================ page 2 -->
+<section class="page p2">
+  <header>
+    <h1>Architecture<small>Model, deployment, network boundary, identity and access, encryption, audit</small></h1>
+  </header>
+
+  <div class="flow">
+    <div class="block">
+      <h3>1. Model</h3>
+      <ul>
+        <li><b>IBM Granite 4.1 3B Instruct</b>: open weights, Apache-2.0, 2.1 GB in 4-bit GGUF, stored on the Mac.</li>
+        <li>Chosen by measurement, not reputation. Granite, Gemma 4 E2B and Ministral 3 3B ran in the same sandbox on the same eight grounded tests. Granite was the only one to pass every test under both prompt versions. About 41 tokens/s and 1.7 s per answer on an M4.</li>
+        <li>It runs on <b>upstream llama.cpp</b> (pinned build) at temperature 0, so answers are repeatable. Replaceable: another model is admitted by adding its hash to the pin list.</li>
+      </ul>
+    </div>
+    <div class="block">
+      <h3>2. Deployment</h3>
+      <ul>
+        <li>One Mac, two processes: the app and the model. One kernel sandbox profile is applied before any code runs, and the model process inherits it.</li>
+        <li><b>Installs and updates are a separate step</b>, outside the sandbox: download (or import from USB), check the SHA-256, then install read-only. This is the only step that uses the internet, and it never reads runtime data.</li>
+        <li>No firewall, VPN or system setting is changed; stopping the app removes the boundary.</li>
+        <li>Setup: <code>make setup</code>, <code>make fetch-model</code>, <code>make init</code> (keys, encrypted documents, accounts), <code>make start</code>.</li>
+      </ul>
+    </div>
+    <div class="block">
+      <h3>3. Network boundary</h3>
+      <ul>
+        <li><b>Default deny.</b> The runtime cannot open any network connection: internet, LAN, DNS, or even a relay on the same Mac. It cannot start other programs, open URLs or send Apple Events. It only accepts the browser on 127.0.0.1 and reaches the model through a private socket that needs a new key each start.</li>
+        <li><b>Self-attestation.</b> At startup and every 30 s, the app runs 12 probes: 9 ways out and 3 forbidden file accesses. Each must be refused by the kernel, and the kernel must confirm both processes are sandboxed. Otherwise the app will not start, or it stops serving (503) and records <code>CONFINEMENT_LOST</code>.</li>
+        <li>Browser-side defences: Host and Origin checks, SameSite cookies, and a strict content policy (no external scripts, fonts or calls).</li>
+      </ul>
+    </div>
+    <div class="block">
+      <h3>4. Identity and role-based access</h3>
+      <ul>
+        <li>Local accounts with Argon2id password hashes, sessions ending after 15 min idle or 1 hour, lockout after 5 failed attempts, 6 questions a minute per user. The role is read from the server's records; a request that tries to set its own role is rejected.</li>
+        <li><b>Employee:</b> internal documents and their own record. <b>Manager:</b> all documents and their direct reports' records (need to know), without bank, ID, phone or health fields. <b>Auditor:</b> the audit trail only (separation of duties).</li>
+        <li>Access is enforced <b>inside the search, before the model sees anything</b>, then re-checked.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="block">
+      <h3>5. Encryption and keys</h3>
+      <table class="enc">
+        <thead><tr><th>What</th><th>How it is protected</th><th>If someone tampers with it</th></tr></thead>
+        <tbody>
+          <tr><td>Documents</td><td><b>AES-256-GCM</b>, one encrypted file per document, with a fresh random 96-bit nonce each time. The ID, title, classification and record owner are bound to the ciphertext as associated data. Decrypted only in memory; plaintext is never written back to disk.</td><td>Changed bytes, a wrong key, or a document relabelled from Restricted to Internal: decryption fails and the app refuses to start.</td></tr>
+          <tr><td>Keys</td><td>Two <b>256-bit keys</b> (documents, audit) from the operating system’s secure random generator, held in the <b>macOS Keychain</b>, apart from the data. Never in code, files, environment variables or logs.</td><td>A missing or damaged key: the app refuses to start.</td></tr>
+          <tr><td>Passwords, sessions</td><td>Passwords stored only as <b>Argon2id</b> hashes (3 passes, 64 MB). Session tokens are 256-bit random values; the server keeps only their SHA-256.</td><td>A stolen accounts file reveals no passwords.</td></tr>
+          <tr><td>Audit log</td><td>Each record is sealed with <b>HMAC-SHA256</b> over its content and the previous record’s seal, forming a chain.</td><td>An edited, reordered or removed record is detected; a cut-off tail, against the anchor.</td></tr>
+          <tr><td>Model, engine</td><td>Model <b>SHA-256</b> pinned in the code; the llama.cpp binary and its libraries (15 files) pinned at install. All are re-hashed at every start.</td><td>A swapped model or engine: the app refuses to start.</td></tr>
+          <tr><td>Disk, transport</td><td><b>FileVault</b> encrypts the whole disk underneath. Traffic stays on loopback and a local socket and never crosses a network (production adds TLS and mutual TLS).</td><td>Not applicable: nothing travels over a network.</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:3pt">Only established libraries (<code>cryptography</code>, <code>argon2-cffi</code>, Python <code>hmac</code>); no custom cryptography. Decrypted text exists only in the running app's memory, which is why the network boundary matters.</p>
+  </div>
+
+  <div class="grid">
+    <div class="block">
+      <h3>6. Audit</h3>
+      <ul>
+        <li>Every sign-in, sign-out, question, refusal, flagged request, audit view and export, startup, shutdown and loss of confinement is recorded.</li>
+        <li><b>Who and which documents:</b> user, role, client IP, browser, request ID, the documents given to the model, the decision, masking counts, model, outcome, time taken, timestamp.</li>
+        <li><b>Never stored:</b> questions, answers, document text or passwords.</li>
+        <li>Tamper-evident (HMAC chain); a chain-head anchor stored elsewhere also catches a cut-off tail. Auditor only.</li>
+      </ul>
+    </div>
+    <div class="block">
+      <div class="note">
+        <h3>Why this is sovereign and private</h3>
+        <p>The organisation controls every layer. <b>Data</b> is local and encrypted. <b>Compute</b> is its own hardware. The <b>model</b> is open-weight, held locally, pinned and replaceable. The <b>network</b> boundary is enforced by the kernel and re-tested continuously. <b>Identity, keys and audit</b> are its own. The running system needs no account, licence server or internet connection.</p>
+      </div>
+      <div class="limits" style="margin-top:5pt">
+        <h3 style="color:#7A5408">What is not claimed</h3>
+        <p>The weights, llama.cpp, Python packages and macOS are third-party; pinning and hash checks detect changes to them. “Nothing leaves” means nothing was observed leaving within the tested boundary, not a guarantee against every threat. The kernel, the Mac’s administrators, the browser and 14 allowlisted macOS services are trusted. <b>Production path:</b> Linux GPU hosts with default-deny egress, SSO, HSM or KMS for keys, an append-only audit store, and TLS.</p>
+      </div>
+    </div>
+  </div>
+
+  <footer><span>© 2026 Ajith Thaduri. Shared for evaluation only. All data is synthetic.</span><span>Page 2 of 2</span></footer>
+</section>
+
+</body>
+</html>

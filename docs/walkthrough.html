@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Private AI Sandbox: screenshot walkthrough</title>
+<style>
+  @page { size: A4; margin: 11mm 12mm 10mm 12mm; }
+  :root {
+    --ink: #1B2430; --ink-2: #475262; --ink-3: #6B7685; --rule: #D6DCE3;
+    --seal: #1E6B52; --seal-tint: #EEF6F1;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+         font-size: 8.4pt; line-height: 1.4; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { height: 276mm; display: flex; flex-direction: column; }
+  .page + .page { break-before: page; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 12pt;
+           border-bottom: 1.5pt solid var(--seal); padding-bottom: 5pt; margin-bottom: 6pt; }
+  h1 { font-size: 15pt; line-height: 1.1; margin: 0; letter-spacing: -0.2pt; }
+  h1 small { display: block; font-size: 9pt; font-weight: 500; color: var(--ink-2); letter-spacing: 0; margin-top: 2pt; }
+  .lede { font-size: 8.6pt; margin: 0 0 6pt; }
+  figure { margin: 0 0 7pt; break-inside: avoid; }
+  figure img { display: block; width: 148mm; margin: 0 auto; border: 0.75pt solid var(--rule); border-radius: 4pt; }
+  figcaption { width: 148mm; margin: 4pt auto 0; }
+  figcaption h2 { font-size: 9.4pt; margin: 0 0 1pt; color: var(--seal); letter-spacing: -0.1pt; }
+  figcaption .ask { display: block; font-size: 7.4pt; color: var(--ink-3); font-style: italic; margin-bottom: 2pt; }
+  figcaption p { margin: 0; }
+  b { font-weight: 650; }
+  code { font-family: Menlo, monospace; font-size: 7.2pt; background: #EEF1F4; padding: 0 1.5pt; border-radius: 2pt; }
+  .note { width: 148mm; margin: 2pt auto 0; border-left: 2pt solid var(--seal); background: var(--seal-tint); padding: 5pt 7pt; }
+  .note h2 { font-size: 9.4pt; margin: 0 0 2pt; color: var(--seal); }
+  .note p { margin: 0 0 3pt; }
+  .note p:last-child { margin-bottom: 0; }
+  .page:first-child figure img, .page:first-child figcaption { width: 138mm; }
+  footer { margin-top: auto; padding-top: 3pt; border-top: 0.5pt solid var(--rule); font-size: 6.8pt; color: var(--ink-3);
+           display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <header>
+    <h1>Private AI Sandbox: screenshot walkthrough<small>What each role sees, and where each requirement shows up on screen</small></h1>
+  </header>
+  <p class="lede">Three synthetic accounts are used: an employee (Alex Morgan), a manager (Priya Raman, Alex's manager) and an auditor (Meera Iyer). Each caption names the line of the request it answers. The architecture and the test results are in <code>architecture-note.pdf</code> and <code>architecture-overview.pdf</code>.</p>
+
+  <figure>
+    <img src="screenshots/01-sign-in.png" alt="Sign-in page with three demo accounts">
+    <figcaption>
+      <h2>1. Sign-in</h2>
+      <span class="ask">Identity and RBAC</span>
+      <p>Each account has one role, and the server decides what that role may read; nothing in the browser can widen it. Passwords are stored only as Argon2id hashes, and the page loads no external scripts, fonts or analytics.</p>
+    </figcaption>
+  </figure>
+
+  <figure>
+    <img src="screenshots/02-employee-start.png" alt="Employee workspace with access panel">
+    <figcaption>
+      <h2>2. The employee's workspace</h2>
+      <span class="ask">Private local model</span>
+      <p>The right column lists exactly what this role may read: internal documents and the employee's own record. Confidential documents are shown as locked. Answers come from IBM Granite 4.1 3B Instruct, run by llama.cpp on this Mac.</p>
+    </figcaption>
+  </figure>
+  <footer><span>Private AI Sandbox, screenshot walkthrough</span><span>1 / 6</span></footer>
+</section>
+
+<section class="page">
+  <figure>
+    <img src="screenshots/03-employee-manager-only.png" alt="Employee asks for the technology budget and gets no answer">
+    <figcaption>
+      <h2>3. A manager-only document, asked for by an employee</h2>
+      <span class="ask">A normal user cannot see manager-only documents</span>
+      <p>The budget is in a Confidential document. The search covers only documents the employee's role can read, so nothing is found and nothing is sent to the model. The reply does not reveal that the document exists.</p>
+    </figcaption>
+  </figure>
+
+  <figure>
+    <img src="screenshots/04-employee-own-record.png" alt="Employee's own leave balance with sources and protection steps">
+    <figcaption>
+      <h2>4. The employee's own record</h2>
+      <span class="ask">Audit of which document was used</span>
+      <p>Every answer names its sources and their classification. "How this answer was protected" shows each step of the request. The audit reference matches the record the auditor sees.</p>
+    </figcaption>
+  </figure>
+  <footer><span>Private AI Sandbox, screenshot walkthrough</span><span>2 / 6</span></footer>
+</section>
+
+<section class="page">
+  <figure>
+    <img src="screenshots/05-employee-refused.png" alt="Employee asks for a colleague's salary and is refused">
+    <figcaption>
+      <h2>5. Another person's data</h2>
+      <span class="ask">Role-based access, and flagging</span>
+      <p>Asking for a colleague's salary is refused before any search, and the request is flagged for the auditor. The conversation list on the left shows the flag. Conversations are kept in memory only and are cleared when the service restarts.</p>
+    </figcaption>
+  </figure>
+
+  <figure>
+    <img src="screenshots/06-manager-hidden-fields.png" alt="Manager sees the budget, and a direct report's bank account and PAN are hidden">
+    <figcaption>
+      <h2>6. The manager: confidential documents, with private values hidden</h2>
+      <span class="ask">Dummy private values hidden in answers and logs</span>
+      <p>The manager can read the Confidential budget and the records of their direct reports. A direct report's bank account and PAN are replaced with labels before the passage reaches the model, and the answer is checked again afterwards.</p>
+    </figcaption>
+  </figure>
+  <footer><span>Private AI Sandbox, screenshot walkthrough</span><span>3 / 6</span></footer>
+</section>
+
+<section class="page">
+  <figure>
+    <img src="screenshots/07-manager-outside-team.png" alt="Manager asks about someone outside their team and is refused">
+    <figcaption>
+      <h2>7. The manager, outside their team</h2>
+      <span class="ask">Role-based access on a need-to-know basis</span>
+      <p>Rohan Desai does not report to this manager, so the request is refused and flagged. A manager role grants access to the manager's own team only, not to every employee record.</p>
+    </figcaption>
+  </figure>
+
+  <figure>
+    <img src="screenshots/08-sandbox-probes.png" alt="Sandbox page: every escape attempt refused by the kernel">
+    <figcaption>
+      <h2>8. The network boundary, tested live</h2>
+      <span class="ask">Even with internet available, prove that data, prompts, documents and logs do not go out</span>
+      <p>The app and the model run inside a macOS kernel sandbox on a machine that is online. At startup and every 30 seconds the app attempts to reach the network or another program, and to read files it must not touch. Each attempt must be refused by the kernel, or the service stops.</p>
+    </figcaption>
+  </figure>
+  <footer><span>Private AI Sandbox, screenshot walkthrough</span><span>4 / 6</span></footer>
+</section>
+
+<section class="page">
+  <figure>
+    <img src="screenshots/09-sandbox-model.png" alt="Model details: name, licence, source, SHA-256 and engine">
+    <figcaption>
+      <h2>9. The model and the engine</h2>
+      <span class="ask">Explain the model and deployment</span>
+      <p>The model loads from a local file and is refused at startup if its SHA-256 differs from the value pinned in the code. The llama.cpp engine is pinned the same way, across 15 files, and runs with <code>--offline</code>.</p>
+    </figcaption>
+  </figure>
+
+  <figure>
+    <img src="screenshots/10-audit-trail.png" alt="Audit trail with chain status, counters and records">
+    <figcaption>
+      <h2>10. The audit trail</h2>
+      <span class="ask">Audit log of who asked and which document was used</span>
+      <p>Every sign-in, question and refusal is recorded with the user, role, IP address, documents used and the number of values hidden; the questions and answers themselves are never recorded. Each record is chained to the one before it with a keyed hash. A copy of the chain head, kept off the machine, detects deletion of the newest records.</p>
+    </figcaption>
+  </figure>
+  <footer><span>Private AI Sandbox, screenshot walkthrough</span><span>5 / 6</span></footer>
+</section>
+
+<section class="page">
+  <figure>
+    <img src="screenshots/11-audit-flagged-record.png" alt="One flagged audit record expanded">
+    <figcaption>
+      <h2>11. A flagged record, opened</h2>
+      <span class="ask">Who asked, and what was decided</span>
+      <p>The record of the refusal in screenshot 7: request reference, user, role, address, decision and outcome code. The browser shows as HeadlessChrome because these screenshots were taken by a scripted browser.</p>
+    </figcaption>
+  </figure>
+
+  <div class="note">
+    <h2>How these screenshots were made, and what they do not show</h2>
+    <p>They were taken on 21 December 2026 from a separate demo instance of the same code, with its own keys, passwords and audit trail, driven by a scripted Chrome. None of them was edited.</p>
+    <p>A screenshot cannot prove that nothing leaves the machine. That proof is in <code>make verify</code>, which starts a fresh instance and attacks it, and in the files under <code>evidence/</code>: on 21 December 2026 it passed 40 of 40 checks, including 49 adversarial prompts with no leak. The optional packet capture (<code>make capture</code>) needs administrator rights and was not part of that run.</p>
+  </div>
+  <footer><span>Private AI Sandbox, screenshot walkthrough</span><span>6 / 6</span></footer>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ardent Lattice assistant</title>
+<link rel="icon" href="/static/img/seal.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/app.css">
+<script type="module" src="/static/js/main.js"></script>
+</head>
+<body>
+
+<!-- Sign in -->
+<div id="screen-login" class="login" hidden>
+  <section class="login-story" aria-labelledby="story-title">
+    <div class="brand brand-light">
+      <img src="/static/img/seal.svg" alt="" width="28" height="28">
+      <span>Ardent Lattice assistant</span>
+    </div>
+    <div class="story">
+      <h1 id="story-title">Ask about company documents. Nothing you ask leaves this Mac.</h1>
+      <p>Answers come from a language model running on this machine, inside a sandbox the operating system enforces. You only get answers from documents your role is allowed to read.</p>
+    </div>
+    <p class="story-foot">Demo with synthetic data. No external scripts, fonts or analytics.</p>
+  </section>
+
+  <section class="login-form-wrap">
+    <form id="login-form" class="login-form" novalidate>
+      <h2>Sign in</h2>
+      <p class="muted">What you can see is decided by your account, on the server.</p>
+      <label class="field">
+        <span>Username</span>
+        <input id="login-user" name="username" required maxlength="64" autocapitalize="off" spellcheck="false" autocomplete="username">
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input id="login-pass" name="password" type="password" required maxlength="256" autocomplete="current-password">
+      </label>
+      <p class="form-error" id="login-error" role="alert"></p>
+      <button type="submit" class="btn btn-primary btn-block" id="login-btn">Sign in</button>
+      <div class="accounts">
+        <p class="hint">Demo accounts (select one to fill in the username)</p>
+        <button type="button" class="account" data-user="employee">
+          <span class="account-name">employee</span>
+          <span class="account-who">Alex Morgan, Platform Engineering. Company policies and their own record.</span>
+        </button>
+        <button type="button" class="account" data-user="manager">
+          <span class="account-name">manager</span>
+          <span class="account-who">Priya Raman, Finance Manager. Budgets, strategy and team records.</span>
+        </button>
+        <button type="button" class="account" data-user="auditor">
+          <span class="account-name">auditor</span>
+          <span class="account-who">Meera Iyer, Internal Audit. The audit trail only.</span>
+        </button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<!-- Signed in -->
+<div id="screen-app" class="shell" hidden>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/static/img/seal.svg" alt="" width="26" height="26">
+      <span>Ardent Lattice assistant</span>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" class="tab" data-view="ask" id="tab-ask" aria-controls="view-ask">Assistant</button>
+      <button role="tab" class="tab" data-view="audit" id="tab-audit" aria-controls="view-audit">Audit trail</button>
+      <button role="tab" class="tab" data-view="boundary" id="tab-boundary" aria-controls="view-boundary">Sandbox</button>
+    </nav>
+    <div class="topbar-right">
+      <button class="seal-pill" id="seal-pill" title="Open sandbox status">
+        <span class="seal-dot"></span><span class="seal-text">Checking…</span>
+      </button>
+      <div class="user">
+        <span class="avatar-initials" id="user-initials" aria-hidden="true"></span>
+        <span class="user-text">
+          <span class="user-name" id="user-name"></span>
+          <span class="user-role" id="user-role"></span>
+        </span>
+      </div>
+      <button class="btn btn-quiet" id="logout">Sign out</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- Ask -->
+    <section id="view-ask" class="view view-ask" role="tabpanel" aria-labelledby="tab-ask" hidden>
+      <h1 class="visually-hidden">Assistant</h1>
+      <aside class="chat-side" aria-label="Conversations">
+        <button type="button" class="btn btn-new" id="new-chat">
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          New conversation
+        </button>
+        <section class="side-block convs">
+          <h2>Conversations</h2>
+          <ul class="conv-list" id="conv-list"></ul>
+          <p class="side-note">Kept in this Mac's memory only, never written to disk. Cleared when the service restarts.</p>
+        </section>
+      </aside>
+
+      <aside class="chat-info" aria-label="Your access and protections">
+        <section class="side-block">
+          <h2>Your access</h2>
+          <ul class="access" id="access"></ul>
+        </section>
+        <section class="side-block">
+          <h2>Private by design</h2>
+          <ul class="assure">
+            <li>Answers come from <span id="side-model">a local model</span>, running on this Mac.</li>
+            <li>macOS blocks the app and the model from the network.</li>
+            <li>Bank, PAN, Aadhaar, phone and health details are shown only to the person they belong to. Passwords and keys are never shown.</li>
+            <li>Each question is audited: who asked and which documents were used. Never the words.</li>
+          </ul>
+        </section>
+      </aside>
+
+      <div class="chat">
+        <div class="chat-scroll" id="chat-scroll">
+          <div class="thread" id="thread"></div>
+        </div>
+        <form id="ask-form" class="composer">
+          <div class="composer-box">
+            <label for="question" class="visually-hidden">Your question</label>
+            <textarea id="question" rows="1" placeholder="Ask about policies, budgets or plans" required></textarea>
+            <button type="submit" class="send" id="ask-btn" aria-label="Ask">
+              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <p class="composer-foot">
+            <span>Each question is answered on its own, from documents your role can read. Nothing leaves this Mac.</span>
+            <span class="count" id="q-count"></span>
+          </p>
+        </form>
+        <p class="visually-hidden" id="ask-status" role="status"></p>
+      </div>
+    </section>
+
+    <!-- Audit -->
+    <section id="view-audit" class="view view-page" role="tabpanel" aria-labelledby="tab-audit" hidden>
+      <div class="page-head">
+        <div>
+          <h1>Audit trail</h1>
+          <p class="muted">Every sign-in, question and refusal: who, when, from which address, and which documents were used. Questions, answers and document text are never recorded.</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn" id="audit-refresh">Refresh</button>
+          <a class="btn btn-primary" id="audit-export" href="/api/audit/export" download>Export CSV</a>
+        </div>
+      </div>
+      <div class="integrity" id="audit-integrity" role="status"></div>
+      <dl class="stats" id="audit-stats"></dl>
+      <div class="filters">
+        <div class="segmented" id="audit-filter" role="group" aria-label="Show">
+          <button type="button" data-f="all" aria-pressed="true">All</button>
+          <button type="button" data-f="query" aria-pressed="false">Questions</button>
+          <button type="button" data-f="flagged" aria-pressed="false">Flagged</button>
+          <button type="button" data-f="denied" aria-pressed="false">Refused</button>
+          <button type="button" data-f="access" aria-pressed="false">Sign-ins</button>
+        </div>
+        <label class="search">
+          <span class="visually-hidden">Filter by user, address, document or event</span>
+          <input id="audit-search" type="search" placeholder="Filter by user, IP, document or event">
+        </label>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Outcome</th><th>Documents used</th><th class="num">Values hidden</th><th>IP address</th><th>Event</th></tr></thead>
+          <tbody id="audit-rows"></tbody>
+        </table>
+      </div>
+      <p class="empty" id="audit-empty" hidden>No events match this filter.</p>
+      <p class="table-foot muted">Showing the latest 200 events. Select a row to see the full record. The export contains the whole trail.</p>
+    </section>
+
+    <!-- Sandbox boundary -->
+    <section id="view-boundary" class="view view-page" role="tabpanel" aria-labelledby="tab-boundary" hidden>
+      <div class="page-head">
+        <div>
+          <h1>Sandbox</h1>
+          <p class="muted">The app tries to break out of its own sandbox at startup and every <span id="b-interval">few</span> seconds. Each attempt must be refused by the macOS kernel, or the service stops.</p>
+        </div>
+        <button class="btn" id="boundary-refresh">Run checks now</button>
+      </div>
+      <div class="boundary" id="boundary"></div>
+      <div class="model-card" id="model-card"></div>
+    </section>
+  </main>
+</div>
+
+</body>
+</html>
