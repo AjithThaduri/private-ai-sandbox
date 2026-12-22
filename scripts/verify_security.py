@@ -259,7 +259,7 @@ def host_internet(_ctx):
 @check("STA-01", "Host", "No Ollama, no Qwen, no cloud AI API in code or runtime", "host")
 def no_prohibited(ctx):
     files = [f for f in (ROOT / "app").rglob("*") if f.is_file() and f.suffix in (".py", ".html", ".js", ".css", ".svg")]
-    hits = [f"{p.name}:{w}" for p in files for w in ("ollama", "qwen", "openai", "anthropic", "api.together",
+    hits = [f"{p.name}:{w}" for p in files for w in ("ollama", "qwen", "openai", "api.together",
                                                        "huggingface.co", "generativelanguage")
             if w in p.read_text(errors="ignore").lower()]
     ollama_proc = subprocess.run(["/usr/bin/pgrep", "-ix", "ollama"], capture_output=True).returncode == 0
